@@ -39,12 +39,14 @@ def millis() -> int:
 def fmt_path(path: str) -> str:
     if config.REMOVE_DIRECTORY_FROM_PATH and path.startswith(config.DIRECTORY):
         path = path[len(config.DIRECTORY):]
-
-    return path.replace('\\', '/')
+    return path.replace('\\', '/').lstrip('/')
 
 
 class MyHandler(FileSystemEventHandler):
     def on_any_event(self, event: FileSystemEvent):
+        if event.event_type in config.IGNORE_EVENT_TYPES:
+            logger.debug(f"Event Ignored: {event.event_type} on {event.src_path}")
+            return
         logger.debug(f"Raw event detected: {event.event_type} on {event.src_path}")
         
         with LOCK:
@@ -68,7 +70,7 @@ class MyHandler(FileSystemEventHandler):
             }
             
             EVENT_QUEUE.put(event_data)
-            logger.info(f"Event queued: {event.event_type} on {event_data['src_path']}")
+            logger.debug(f"Event queued: {event.event_type} on {event_data['src_path']}")
 
 
 def event_publisher_loop(
@@ -89,7 +91,7 @@ def event_publisher_loop(
             continue
 
         try:
-            topic = topic_format.format(event_type=event_data['event_type'], path=event_data['src_path'])
+            topic = topic_format.format(event_type=event_data['event_type'], path=event_data['src_path']).strip('/')
             
             result = mqtt_client.publish(topic, payload=json.dumps(event_data))
             
@@ -139,6 +141,7 @@ def run():
         logger.info("MQTT client connected and loop started")
     except Exception as e:
         logger.error(f"Failed to setup MQTT client: {e}")
+        client.disconnect()
         observer.stop()
         observer.join()
         return

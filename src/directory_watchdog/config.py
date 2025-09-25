@@ -14,4 +14,7 @@ DIRECTORY = env('DIRECTORY')
 DEBOUNCE_WINDOW_MS = env('DEBOUNCE_WINDOW_MS', default=500)
 REMOVE_DIRECTORY_FROM_PATH = env('REMOVE_DIRECTORY_FROM_PATH', default=True)
 
+IGNORE_EVENT_TYPES = env('IGNORE_EVENT_TYPES', default=None)
 
+
+IGNORE_EVENT_TYPES = {e.strip(' ') for e in IGNORE_EVENT_TYPES.split(',')} if IGNORE_EVENT_TYPES else {}  # Convert to set
